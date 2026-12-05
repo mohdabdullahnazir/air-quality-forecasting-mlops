@@ -42,7 +42,7 @@ jobs:
 
       - name: Trivy Container Vulnerability Scan
         if: ${{ github.event.inputs.rollback_tag == '' }}
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: "${{ steps.login-ecr.outputs.registry }}/air-quality-api:${{ github.sha }}"
           format: "table"
