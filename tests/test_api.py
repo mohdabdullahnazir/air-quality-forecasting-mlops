@@ -27,7 +27,7 @@ def test_health_and_ready(client):
 
 def test_model_info_metadata(client):
     res = client.get("/model-info")
-    assert res.status_code == 200
+    assert res.status_code == 200, res.get_json()
     body = res.get_json()
     assert body["model_name"] == "air-quality-pm25-aotizhongxin"
     assert body["feature_count"] == 19
@@ -44,7 +44,7 @@ def test_historical_replay_matches_example(client, example_data):
         "station_id": "Aotizhongxin",
         "forecast_origin": origin,
     })
-    assert res.status_code == 200
+    assert res.status_code == 200, res.get_json()
     body = res.get_json()
     assert body["mode"] == "historical_replay"
     assert body["units"] == "micrograms/m3"
@@ -127,3 +127,27 @@ def test_concurrent_requests_stable(example_data):
 
     with ThreadPoolExecutor(max_workers=4) as ex:
         assert all(code == 200 for code in ex.map(_call, range(8)))
+
+@pytest.fixture(scope="session", autouse=True)
+def _apply_feast_registry_for_ci():
+    import os
+    import shutil
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    repo_root = Path(__file__).resolve().parents[1]
+    feast_bin = shutil.which("feast") or os.path.join(
+        os.path.dirname(sys.executable), "feast"
+    )
+    env = os.environ.copy()
+    existing = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = (
+        f"{repo_root}{os.pathsep}{existing}" if existing else str(repo_root)
+    )
+    subprocess.run(
+        [feast_bin, "apply"],
+        cwd=repo_root / "feature_store" / "feature_repo",
+        env=env,
+        check=True,
+    )
